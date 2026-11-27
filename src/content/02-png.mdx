@@ -1,0 +1,400 @@
+export const meta = { title: 'PNG: kifach kat9ra tswira', section: 'Tsawer' }
+
+# PNG: kifach l'ordinateur kay9ra tswira w yrsemha
+
+Chi fichier `.png` 3nd l'ordinateur ghir **sensla dyal bytes** (ar9am bin 0 w 255).
+Hada l'fichier ma fih la "lwan" la "rsem": fih ar9am mrtbin 3la 7sab wa7ed l'9anon
+(spécification). L'9anon dyal PNG mktoub f [RFC 2083](https://www.rfc-editor.org/info/rfc2083/)
+(PNG 1.0, 1997).
+
+F had la page ghadi nchoufo kifach program (decoder) kay9ra had l'bytes khatwa b khatwa,
+7ta kaywesel l pixels w yrsemhom f l'écran.
+
+<Callout type="info" title="3lach PNG?">
+  PNG = *Portable Network Graphics*. Howa **lossless**: ma kaydi7 7ta pixel. Ila
+  7ellti tswira w 3awdti sajjelti, kat9a nafs l'ar9am bdebt. Hadi machi b7al JPEG,
+  li kaydi7 chwiya mn ma3louma bach ysghar l'fichier.
+</Callout>
+
+## Tswira kbira: triq dyal decoder
+
+<Mermaid chart={`
+flowchart LR
+  F[📄 Bytes dyal fichier] --> S{Signature<br/>s7i7a?}
+  S -- ah --> C[N9ssmo l'fichier<br/>l chunks]
+  C --> H[IHDR:<br/>l'7ejm, lwan...]
+  C --> D[Nlass9o ga3<br/>IDAT]
+  D --> Z[Inflate<br/>zlib]
+  Z --> U[N7ydo l'filters<br/>ster b ster]
+  H --> U
+  U --> P[Pixels RGBA]
+  P --> E[🖥️ Écran]
+`} caption="Kol khatwa ghadi nchrhouha l te7t" />
+
+## 1. Signature: 8 bytes lwlin
+
+Kol fichier PNG khass ybda b nafs 8 bytes (RFC §3.1):
+
+<ByteBoxes hideSize caption="Les 8 bytes dyal signature: kol wa7ed 3ndo khedma" boxes={[
+  { label: '137', bytes: '89', detail: 'test 7-bit', color: 'sig' },
+  { label: 'P', bytes: '50', detail: 'ASCII', color: 'sig' },
+  { label: 'N', bytes: '4e', detail: 'ASCII', color: 'sig' },
+  { label: 'G', bytes: '47', detail: 'ASCII', color: 'sig' },
+  { label: 'CR', bytes: '0d', detail: 'test CRLF', color: 'sig' },
+  { label: 'LF', bytes: '0a', detail: 'test CRLF', color: 'sig' },
+  { label: 'Ctrl-Z', bytes: '1a', detail: 'wa9ef DOS', color: 'sig' },
+  { label: 'LF', bytes: '0a', detail: 'test LF', color: 'sig' },
+]} />
+
+| Byte | Hex | Decimal | 3lach kayn |
+| --- | --- | --- | --- |
+| 1 | `89` | 137 | Bit lwel fih 1. Ila chi système 7yed had l'bit, l'fichier ghadi yban mkherbe9 |
+| 2–4 | `50 4E 47` | 80 78 71 | 7rouf **`PNG`** b ASCII, bach bnadem y3ref l'fichier ila 7ello |
+| 5–6 | `0D 0A` | 13 10 | CR LF: ila chi program bdel CRLF → LF, ghadi nktachfoh |
+| 7 | `1A` | 26 | Ctrl-Z: kaywe99ef l'commande `type` f DOS |
+| 8 | `0A` | 10 | LF: test akhor dyal t7wil lines |
+
+<Callout type="tip" title="Fikra mzyana">
+  Signature machi ghir smiya. Hiya **test**: ila t7awel l'fichier b ghalat (ftp f mode
+  text, mail 9dim…), had les bytes ghadi ytbdlo, w l'decoder ghadi y3ref direct bli
+  l'fichier mkherbe9.
+</Callout>
+
+## 2. Chunks: l'fichier m9ssem l blocs
+
+Mn ba3d signature, kolchi m9ssem l **chunks**, mtab3in wa7ed mor l'akhor:
+
+<ByteBoxes hideSize caption="Fichier PNG: signature, mn ba3d chunks 7ta IEND" boxes={[
+  { label: 'Signature', detail: '8 bytes', color: 'sig' },
+  { label: 'IHDR', detail: 'header', color: 'type' },
+  { label: '(PLTE)', detail: 'palette, ila kayna', color: 'data' },
+  { label: 'IDAT', detail: 'pixels compressés', color: 'pixels' },
+  { label: 'IDAT …', detail: 'y9der ykoun bzaf', color: 'pixels' },
+  { label: 'IEND', detail: 'nihaya', color: 'crc' },
+]} />
+
+Kol chunk 3ndo nafs l'forme, 4 ajza2 (RFC §3.2):
+
+<ByteBoxes hideSize caption="Structure dyal chunk wa7ed: kaml = 12 + Length bytes" boxes={[
+  { label: 'Length', bytes: '4 bytes', detail: 'ch7al mn byte f Data (big-endian)', color: 'len' },
+  { label: 'Type', bytes: '4 bytes', detail: 'smiya b 4 7rouf ASCII', color: 'type' },
+  { label: 'Data', bytes: 'Length bytes', detail: "l'contenu", color: 'data' },
+  { label: 'CRC', bytes: '4 bytes', detail: 'checksum dyal Type + Data', color: 'crc' },
+]} />
+
+<Callout type="warning" title="Rd balek">
+  **Length** kat7seb ghir l'Data, machi Length, Type wla CRC. So chunk kaml fih
+  `12 + Length` bytes.
+</Callout>
+
+**Les chunks l'mohimin (critical)** (RFC §4.1):
+
+| Chunk | Dor dyalo |
+| --- | --- |
+| `IHDR` | Header: l'7ejm, bit depth, color type… Khasso ykon **howa lwel** |
+| `PLTE` | Palette dyal lwan (ghir ila tswira b index) |
+| `IDAT` | L'pixels compressés. Y9der ykon wa7ed wla bzaf, mtab3in |
+| `IEND` | Nihaya dyal l'fichier. Data dyalo khawya |
+
+Kaynin 7ta chunks optionnels (ancillary), b7al `gAMA` (gamma), `tEXt` (text),
+`tRNS` (transparence)… Ila decoder ma fhemch chi wa7ed mnhom, y9der ykhtih.
+
+### Sir dyal 7rouf kbar w sghar
+
+Smiya dyal chunk fiha ma3louma mkhebya: kol 7erf **kbir** (A-Z) wla **sghir** (a-z)
+3ndo ma3na (RFC §3.3):
+
+| 7erf | Kbir | Sghir |
+| --- | --- | --- |
+| 1 | **critical**: ila ma fhemtihch, wa9ef | **ancillary**: y9der decoder ykhtih |
+| 2 | public (rasmi) | private (dyal chi program) |
+| 3 | khasso dima ykon kbir | — |
+| 4 | unsafe to copy | safe to copy |
+
+Matalan `IHDR` kolha kbar, ya3ni critical w public. `gAMA`: `g` sghir, ya3ni ancillary.
+
+## 3. IHDR: l'carte d'identité dyal tswira
+
+`IHDR` fih dima **13 bytes** (RFC §4.1.1). Hna b les valeurs dyal l'mital dyalna (tswira 3×2 RGB):
+
+<ByteBoxes caption="Data dyal IHDR: 13 bytes, kol field f blasto" boxes={[
+  { label: 'Width', size: 4, bytes: '00 00 00 03', detail: '= 3 pixels', color: 'type' },
+  { label: 'Height', size: 4, bytes: '00 00 00 02', detail: '= 2 pixels', color: 'type' },
+  { label: 'Bit depth', size: 1, bytes: '08', detail: '8 bits', color: 'len' },
+  { label: 'Color', size: 1, bytes: '02', detail: 'RGB', color: 'len' },
+  { label: 'Compr.', size: 1, bytes: '00', detail: 'deflate', color: 'data' },
+  { label: 'Filter', size: 1, bytes: '00', detail: '5 filters', color: 'data' },
+  { label: 'Interl.', size: 1, bytes: '00', detail: 'walo', color: 'data' },
+]} />
+
+| Field | Bytes | Ma3na |
+| --- | --- | --- |
+| Width | 4 | L3ard b pixels |
+| Height | 4 | Tol b pixels |
+| Bit depth | 1 | Ch7al mn bit f kol sample (channel) |
+| Color type | 1 | Naw3 l'lwan (chouf tableau li te7t) |
+| Compression | 1 | Dima 0 = deflate |
+| Filter method | 1 | Dima 0 = 5 filters |
+| Interlace | 1 | 0 = walo, 1 = Adam7 |
+
+**Color types:**
+
+| Color type | Ma3na | Channels | Bit depths msmo7in |
+| --- | --- | --- | --- |
+| 0 | Grayscale (gris) | 1 | 1, 2, 4, 8, 16 |
+| 2 | RGB | 3 | 8, 16 |
+| 3 | Palette: kol pixel howa index f `PLTE` | 1 | 1, 2, 4, 8 |
+| 4 | Grayscale + Alpha | 2 | 8, 16 |
+| 6 | RGBA | 4 | 8, 16 |
+
+<Callout type="info" title="Ma3louma">
+  Color type howa ga3 bits m3a ba3dhom: 1 = palette, 2 = kayn lwan, 4 = kayn alpha.
+  So 6 = 2 + 4 = lwan + alpha.
+</Callout>
+
+## 4. Mital detaillé: tswira dyal 3×2 pixels, byte b byte
+
+Sawbna tswira sghira bzaf b lyedd (chouf `scripts/make-example-png.mjs`):
+
+- **Ster 1:** 🟥 `(255,0,0)` · 🟩 `(0,255,0)` · 🟦 `(0,0,255)`
+- **Ster 2:** `(10,20,30)` · `(20,40,60)` · `(30,60,90)`
+
+L'fichier kaml fih **88 bytes**, m9ssmin hakka:
+
+<ByteBoxes caption="tiny-stored.png: 4 ajza2, 88 bytes" boxes={[
+  { label: 'Signature', size: 8, color: 'sig' },
+  { label: 'IHDR', size: 25, detail: '12 + 13', color: 'type' },
+  { label: 'IDAT', size: 43, detail: '12 + 31', color: 'pixels' },
+  { label: 'IEND', size: 12, detail: '12 + 0', color: 'crc' },
+]} />
+
+W hadi hiya l'bytes kamlin:
+
+```
+89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+00 00 00 03 00 00 00 02 08 02 00 00 00 12 16 f1
+4d 00 00 00 1f 49 44 41 54 78 01 01 14 00 eb ff
+00 ff 00 00 00 ff 00 00 00 ff 01 0a 14 1e 0a 14
+1e 0a 14 1e 30 39 03 b3 3f 13 c9 6e 00 00 00 00
+49 45 4e 44 ae 42 60 82
+```
+
+Yallah n9raw b7al decoder:
+
+### a) Signature
+
+```
+89 50 4e 47 0d 0a 1a 0a      → signature s7i7a ✅
+```
+
+### b) Chunk IHDR
+
+```
+00 00 00 0d                  → Length = 13
+49 48 44 52                  → "IHDR"
+00 00 00 03                  → Width  = 3
+00 00 00 02                  → Height = 2
+08                           → Bit depth = 8
+02                           → Color type = 2 (RGB)
+00 00 00                     → compression 0, filter 0, interlace 0
+12 16 f1 4d                  → CRC
+```
+
+Daba decoder 3ref: kol pixel = 3 bytes (R, G, B), kol ster = 3 × 3 = **9 bytes**.
+
+### c) Chunk IDAT
+
+```
+00 00 00 1f                  → Length = 31
+49 44 41 54                  → "IDAT"
+78 01                        → zlib header
+01 14 00 eb ff               → deflate block header
+00 ff 00 00 00 ff 00 00 00 ff      → ster 1 (10 bytes)
+01 0a 14 1e 0a 14 1e 0a 14 1e      → ster 2 (10 bytes)
+30 39 03 b3                  → Adler-32 (checksum dyal zlib)
+3f 13 c9 6e                  → CRC dyal chunk
+```
+
+Fhad l'mital khtarna **bla compression** (deflate "stored"), bach ybano l'ar9am kif ma hma.
+Data dyal IDAT (31 bytes) dakhelha hakka:
+
+<ByteBoxes caption="Dakhel IDAT: zlib kaygheleff les stoura dyal pixels" boxes={[
+  { label: 'zlib', size: 2, bytes: '78 01', detail: 'header', color: 'zlib' },
+  { label: 'deflate', size: 5, bytes: '01 14 00 eb ff', detail: 'block bla compression', color: 'zlib' },
+  { label: 'Ster 1', size: 10, bytes: '00 | ff 00 00 00 ff 00 00 00 ff', detail: 'filter + 9 bytes', color: 'pixels' },
+  { label: 'Ster 2', size: 10, bytes: '01 | 0a 14 1e 0a 14 1e 0a 14 1e', detail: 'filter + 9 bytes', color: 'pixels' },
+  { label: 'Adler-32', size: 4, bytes: '30 39 03 b3', detail: 'checksum dyal zlib', color: 'zlib' },
+]} />
+
+- `78` → method 8 = deflate, window = 32K. `01` → bla dictionnaire, w
+  $(\texttt{0x78} \times 256 + \texttt{0x01}) \bmod 31 = 0$ (test dyal zlib).
+- `01` → had l'block howa lakher (BFINAL=1) w bla compression (BTYPE=00).
+- `14 00` → LEN = 20 bytes (**little-endian** hna, machi b7al PNG!). `eb ff` = 3aks LEN, bach nt2akdo.
+
+Daba l'mohim: kol ster kaybda b **byte zayed**: **filter type**. Hadak l'byte machi pixel.
+
+| Ster | Filter byte | Bytes mkhznin |
+| --- | --- | --- |
+| 1 | `00` = **None** | `255 0 0 · 0 255 0 · 0 0 255` |
+| 2 | `01` = **Sub** | `10 20 30 · 10 20 30 · 10 20 30` |
+
+### d) N7ydo l'filter
+
+Ster 1 fih filter **None**: l'bytes homa l'pixels direct. 🟥🟩🟦
+
+Ster 2 fih filter **Sub**: kol byte tkhzen **na9es** l'byte li 3la lisro b pixel
+wa7ed (3 bytes). Bach nrj3o l'asl:
+
+$$
+\text{Raw}(x) = \text{Sub}(x) + \text{Raw}(x - 3) \pmod{256}
+$$
+
+| x | Mkhzen | + Raw(x−3) | = Raw |
+| --- | --- | --- | --- |
+| 0, 1, 2 | 10, 20, 30 | 0, 0, 0 | **10, 20, 30** |
+| 3, 4, 5 | 10, 20, 30 | 10, 20, 30 | **20, 40, 60** |
+| 6, 7, 8 | 10, 20, 30 | 20, 40, 60 | **30, 60, 90** |
+
+Rj3na l'pixels dyal ster 2: `(10,20,30)`, `(20,40,60)`, `(30,60,90)` ✅
+
+Daba nfss l'7aja khatwa b khatwa. Klik 3la **Mn ba3d ▶**: ghadi tchouf decoder kayakhod
+byte **x** mn l'fichier, kayzid 3lih **a** (byte li 3la lisr b pixel wa7ed f ster l'pixels),
+w kaykteb natija:
+
+<UnfilterStepper raw={[10, 20, 30, 20, 40, 60, 30, 60, 90]} prior={[255, 0, 0, 0, 255, 0, 0, 0, 255]} type={1} />
+
+<Callout type="tip" title="3lach Sub?">
+  Ster 2 l'asli `10 20 30 20 40 60 30 60 90` fih 9 ar9am mkhtalfin. Mn ba3d Sub wella
+  `10 20 30` m3awda 3 mrat. Deflate kay7eb t3wad, so kay-compressiha 7sen.
+</Callout>
+
+### e) Chunk IEND
+
+```
+00 00 00 00                  → Length = 0
+49 45 4e 44                  → "IEND"
+ae 42 60 82                  → CRC (dima nafsha, 7it Data khawya)
+```
+
+### Jerreb b yeddik
+
+Douz b la souris 3la ay byte, w tnaqal bin les étapes:
+
+<PngExplorer src="/examples/tiny-stored.png" />
+
+Daba nafs tswira, walakin **b compression** 3adiya (deflate level 9). L'fichier wella
+**77 bytes**, w IDAT wella 20 bytes f blast 31. Chouf l'onglet *Inflate*: l'bytes
+compressés ma bach ytfahmo, walakin mn ba3d inflate kaytl3o **nafs** 20 bytes:
+
+<PngExplorer src="/examples/tiny.png" start="inflate" />
+
+<Callout type="question" title="Jerreb">
+  Uploadi chi PNG 3ndek (screenshot, icône…) f l'outil li fo9. Chouf: ch7al mn chunk fih?
+  Chmen color type? Ach mn filters kayst3mel l'encoder f les ster?
+</Callout>
+
+## 5. Les filters: 3lach w kifach
+
+L'encoder kaykhtar l kol ster filter, bach y7wel l'ar9am l **ar9am sghar w m3awdin**
+(9rab l 0). Hakak deflate kay-compressi 7sen. L'decoder kaydir l'3aks (RFC chapitre 6).
+
+Smiyat: **a** = byte li 3la lisr (b pixel wa7ed, ya3ni `bpp` bytes), **b** = byte li
+fo9, **c** = byte li fo9 3la lisr. Ga3 l'7sab modulo 256.
+
+| Type | Smiya | Encoder kaykhzen | Fikra |
+| --- | --- | --- | --- |
+| 0 | None | $x$ | Bla tbdil |
+| 1 | Sub | $x - a$ | Pixel kaychbeh l jaro li 3la lisr |
+| 2 | Up | $x - b$ | Pixel kaychbeh l li fo9o |
+| 3 | Average | $x - \lfloor (a+b)/2 \rfloor$ | Moyenne dyal jouj |
+| 4 | Paeth | $x - \text{Paeth}(a,b,c)$ | Kaykhtar a, b wla c li 9rib l t9dir |
+
+**Paeth predictor:** kan7sbo t9dir $p = a + b - c$, w kankhtaro men a, b, c li 9rib
+lih ktar:
+
+$$
+\text{Paeth}(a,b,c) = \underset{v \,\in\, \{a,\, b,\, c\}}{\arg\min} \; |p - v|
+\quad\text{(ila t3adlo: a 9bel b, w b 9bel c)}
+$$
+
+Jiran dyal byte **x** li kaychouf l'filter:
+
+| | Lisr | L7ali |
+| --- | --- | --- |
+| **Ster li fo9** | c | b |
+| **Ster l7ali** | a | **x** |
+
+Chouf kol filter kifach kaydecodi, byte b byte. Bdel filter w tbe3 a, b, c:
+
+<UnfilterStepper selectable type={4} raw={[102, 102, 102, 112, 112, 112, 122, 122, 122]} prior={[100, 100, 100, 110, 110, 110, 120, 120, 120]} />
+
+Daba l'jiha l'okhra (encoder): l3eb b had l'outil, bdel l'ar9am w chouf ach mn filter
+kay3ti ar9am sghar ktar:
+
+<FilterPlayground />
+
+<Callout type="question" title="Fakker fiha">
+  F l'mital li fo9, 3lach **Up** kay3ti `2 2 2 2 …`? W ila derti ster bdegradé mn lisr
+  l limn (b7al `10 10 10 20 20 20 30 30 30`), chmen filter ghadi yrbe7?
+</Callout>
+
+## 6. Interlace (Adam7): tswira katban chwiya b chwiya
+
+Ila `Interlace = 1`, l'pixels ma kaytkhznoch ster b ster. Kayt9ssmo l **7 passes**
+3la 7sab pattern dyal 8×8 li kayt3awed f tswira kamla (RFC §2.6). Kol khana fiha ra9m
+l'pass li katji fih. 7errek l'curseur bach tchouf l'pixels kifach kaywslo:
+
+<Adam7Grid />
+
+Mn pass 1 bo7dha (1 pixel f kol 64), l'browser y9der yrsem version mbrouya dyal
+tswira, w kol pass kayzid tafasil. Hadchi kan mfid f l'internet l'bti2 dyal 1997.
+Kol pass kayt-filtra b7al ila kan tswira bo7do.
+
+## 7. CRC: wach l'chunk s7i7?
+
+Kol chunk 3ndo CRC-32, kayt7seb 3la **Type + Data** (RFC §3.4), machi 3la Length:
+
+<ByteBoxes hideSize caption="CRC kaygheti ghir Type + Data" boxes={[
+  { label: 'Length', detail: 'ma kaydkholch', color: 'len' },
+  { label: 'Type', detail: '✔ kaydkhol f CRC', color: 'type' },
+  { label: 'Data', detail: '✔ kaydkhol f CRC', color: 'data' },
+  { label: 'CRC', detail: '= crc32(Type + Data)', color: 'crc' },
+]} />
+
+L'decoder kay3awed y7sbo:
+ila ma tla3ch nafs l'ra9m, ya3ni chi byte tbdel (fichier mkherbe9). F l'onglet *Chunks*
+dyal l'outil, ✅ kat3ni bli CRC s7i7.
+
+## 8. Lakher: mn ar9am l l'écran
+
+Mn ba3d ga3 had l'khatwat, decoder 3ndo tableau dyal pixels: **4 ar9am l kol pixel**
+(R, G, B, A). L'browser kay3tihom l carte graphique, w hiya katche3el kol pixel f
+l'écran b dak l'lwan.
+
+<Mermaid chart={`
+flowchart LR
+  A["📄 tiny.png<br/>77 bytes"] --> B["Inflate<br/>20 bytes"] --> C["Unfilter<br/>18 bytes"] --> D["RGBA<br/>3×2×4 = 24 ar9am"] --> E["🖥️ 6 pixels"]
+`} />
+
+<Callout type="tip" title="3la9a m3a l'AI">
+  Hada howa l'mohim l l'AI: model dyal vision **ma kaychoufch fichier PNG**. Program
+  b7al hada kaydecodi l'fichier 9bel, w l'model kaywselo ghir **tableau dyal ar9am**
+  (height × width × 3). Chouf <DocLink to="tswira-ar9am">la page jaya</DocLink> bach t3ref ach kaydir l'model b had l'ar9am.
+</Callout>
+
+## Tmarin
+
+1. F l'outil lwel, douz 3la byte `08` f IHDR. Achno howa? W ila wella `10` (16 bit), ch7al ghadi ykon tol ster 1?
+2. 3lach `IHDR` khasso ykon howa lwel?
+3. Tswira 100×100 RGBA 8-bit: ch7al mn byte ghadi ykhrjo mn inflate? (Matnsach filter byte f kol ster!)
+4. Chouf `src/lib/png.ts`: l9a l'fonction `unfilter` w 9arenha m3a tableau dyal filters li fo9.
+
+<Callout type="info" title="Jawab dyal 3">
+  Kol ster: 1 (filter) + 100 × 4 = 401 bytes. × 100 ster = **40 100 bytes**.
+</Callout>
+
+## Masader
+
+- [RFC 2083: PNG Specification 1.0](https://www.rfc-editor.org/info/rfc2083/): §3 (signature w chunks), §4.1 (critical chunks), §5 (compression), §6 (filters), §2.6 (interlace)
+- [RFC 1950 (zlib)](https://www.rfc-editor.org/rfc/rfc1950) w [RFC 1951 (deflate)](https://www.rfc-editor.org/rfc/rfc1951): l'compression li dakhel IDAT
+- L'code dyal decoder dyalna: `src/lib/png.ts`

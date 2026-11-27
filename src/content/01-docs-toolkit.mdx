@@ -1,0 +1,147 @@
+export const meta = { title: 'Les tools dyal docs', section: 'Bda mn hna' }
+
+# Les tools dyal docs
+
+Hna kayna kol l7wayej li n9dro nsta3mlo mli nkteb chi page. Ay page jdida ghir
+fichier `.mdx` f `src/content/`, fih Markdown w React components. Smiya d
+fichier hiya li kat9ad tartib (`02-…`, `03-…`).
+
+Kol page katbda b:
+
+```js
+export const meta = { title: 'Smiya d page', section: 'Groupe f sidebar' }
+```
+
+## Lktaba
+
+**Markdown** 3adi: *italic*, `code`, [liens](https://mermaid.js.org), listes, w tableaux:
+
+| Tool | Ach kaydir |
+| --- | --- |
+| `<Mermaid>` | Diagrams mn text |
+| `$...$` | Formules math |
+| `<Callout>` | Notes, tips, warnings |
+| `<DocLink>` / `<SeeAlso>` | Liens l pages khrin |
+| `<Figure>` | Tsawer m3a caption |
+| `<PixelInspector>` | Tchouf tswira ka ar9am |
+| Rsomat tawdi7iya | Chouf section "Rsomat tawdi7iya" te7t |
+
+## Math (KaTeX)
+
+F west ster: $y = wx + b$. Wla bo7dha:
+
+$$
+\text{gray} = 0.299\,R + 0.587\,G + 0.114\,B
+$$
+
+## Diagrams (Mermaid)
+
+<Mermaid chart={`
+flowchart LR
+  img[🖼️ Tswira] --> px[Pixels] --> nn[Neural network] --> out[🐱 'mech']
+`} />
+
+Mermaid kaydir 7ta sequence diagrams, mind maps, w bzaf dyal lblayes khrin. Chouf [mermaid.js.org](https://mermaid.js.org/intro/).
+
+## Callouts
+
+<Callout type="info" title="Ma3louma">Chi ma3louma zayda.</Callout>
+<Callout type="tip" title="Nasi7a">Chi trick mfid.</Callout>
+<Callout type="warning" title="Rd balek">Ghalat kaywe93 bzaf.</Callout>
+<Callout type="question" title="Fakker fiha">Sou2al jaweb 3lih rassek.</Callout>
+
+## Liens bin les pages
+
+Lien f west ster: `<DocLink to="png" />` → <DocLink to="png" />. Wla b text dyalek:
+`<DocLink to="png">had la page</DocLink>`.
+
+`to` hiya smiya d fichier **bla ra9m**: `02-png.mdx` → `png`. Hakak ila bdelna tartib
+dyal les pages, les liens ma kaytkherbouch.
+
+Bach tsifet l9ari l page fiha tafasil:
+
+```jsx
+<SeeAlso to="png">
+  Ila bghiti tfham PNG mzyan, chouf la page dyal PNG.
+</SeeAlso>
+```
+
+<SeeAlso to="png">
+  Ila bghiti tfham PNG mzyan, chouf la page dyal PNG.
+</SeeAlso>
+
+<Callout type="tip" title="9a3ida dyalna">
+  Ila chi mawdou3 mchrou7 f page okhra, ma n3awdouch nchr7ouh. Nkatbo jomla wla jouj
+  w n7ttou `<SeeAlso>` l dik la page.
+</Callout>
+
+## Tsawer
+
+7ett tswira f `public/` w ktb: `<Figure src="/my-image.png" caption="..." width={400} />`
+
+## Pixel inspector
+
+<PixelInspector size={12} />
+
+Options: `src="/photo.jpg"` (tswira f `public/`) w `size={16}`.
+
+## Rsomat tawdi7iya
+
+<Callout type="tip" title="9a3ida dyalna">
+  Kol process khasso rsem kaywed7o. Ila ma kaynch tool li kayn, ndiro wa7ed jdid.
+</Callout>
+
+| Tool | Ach kayrsem | Mital |
+| --- | --- | --- |
+| `<ByteBoxes>` | Bytes ka blocs mlwnin (fichier, header…) | `boxes={[{ label: 'Length', size: 4, color: 'len' }]}` |
+| `<UnfilterStepper>` | Decoding dyal filter byte b byte | `raw={[…]} prior={[…]} type={1}` |
+| `<Adam7Grid>` | Les passes dyal interlace | `<Adam7Grid />` |
+| `<TensorStack>` | Tswira = 3 grilles fo9 ba3dhom | `pixels={[[[255,0,0], …]]}` |
+| `<ChannelSum>` | R + G + B = tswira | `pixels={…}` |
+| `<WeightedSum>` | Ar9am × poids → Σ (gray, neurone…) | `inputs={[…]} weights={[…]} editable` |
+| `<NumberLine>` | Kifach formule katbdel l'ar9am | `top={{min:0,max:255,label:'x'}} bottom={…} values={[…]}` |
+| `<ConvWindow>` | Morba3 conv kaymchi 3la tswira | `weights={[[[1,1],[1,1]], …]}` |
+| `<MemoryLayout>` | Pixels f memory (HWC / CHW) | `<MemoryLayout />` |
+| `<ChannelSplit>` | Tswira m9ssma l channels | `src="/photo.jpg"` |
+| `<EdgeRow>` | Ster dyal pixels w l'far9 bin jiran (7wash) | `values={[30, 30, 200, 200]}` |
+| `<ConvStepper>` | Convolution khatwa b khatwa (kernel, darb, output) | `kernel="sobel-x" advanced` |
+| `<KernelLab>` | Kernels 3la tswira kamla (feature maps) | `kernels={['sobel-x', 'blur']}` wla `editable` |
+| `<DivergingLegend>` | Ma3na dyal 7mer / gray / zre9 | `maxAbs={4}` |
+
+Mital dyal `ByteBoxes`:
+
+```jsx
+<ByteBoxes boxes={[
+  { label: 'Length', size: 4, detail: 'ch7al f Data', color: 'len' },
+  { label: 'Type', size: 4, bytes: '49 48 44 52', color: 'type' },
+  { label: 'Data', size: 13, color: 'data' },
+  { label: 'CRC', size: 4, color: 'crc' },
+]} />
+```
+
+<ByteBoxes boxes={[
+  { label: 'Length', size: 4, detail: 'ch7al f Data', color: 'len' },
+  { label: 'Type', size: 4, bytes: '49 48 44 52', color: 'type' },
+  { label: 'Data', size: 13, color: 'data' },
+  { label: 'CRC', size: 4, color: 'crc' },
+]} />
+
+Les couleurs: `sig`, `len`, `type`, `data`, `crc`, `zlib`, `pixels`, wla ay couleur CSS.
+
+Mital dyal `WeightedSum`:
+
+```jsx
+<WeightedSum
+  inputs={[{ label: 'x1', value: 2 }, { label: 'x2', value: 3 }]}
+  weights={[0.5, -1]}
+  bias={1}
+/>
+```
+
+<WeightedSum inputs={[{ label: 'x1', value: 2 }, { label: 'x2', value: 3 }]} weights={[0.5, -1]} bias={1} />
+
+## Kifach tzid tool graphique jdid
+
+1. Dir component f `src/components/MyTool.tsx`
+2. Sajlo f `src/components/index.ts`
+3. Sta3mel `<MyTool />` f ay page `.mdx`, bla ma t-importih

@@ -1,0 +1,326 @@
+export const meta = { title: "Convolution: kifach l'AI katl9a l'7wash", section: "L'AI katchouf" }
+
+# Convolution: kifach l'AI katl9a l'7wash
+
+F dars li fat, wselna l wa7ed l'mochkil: **pixel bo7do ma kay9ol walo**. L'ma3na kayji
+mn **l3ala9at bin l'pixels**: fin kaytbdel l'lwn, chmen formes kaynin, chmen textures…
+
+<SeeAlso to="tswira-ar9am">
+  Ila ma fhemtich mzyan kifach tswira katwelli ar9am (grille, channels, gray,
+  normalisation), chouf la page li 9bel had wa7da.
+</SeeAlso>
+
+F had dars ghadi nchoufo **convolution**: l'outil li kaykhdem bih l'AI bach yl9a
+**patterns** f l'ar9am, w awel pattern howa **l'7aj** (edge).
+
+<Callout type="info" title="Bach ykoun sahl">
+  F had dars ghadi nkhdmo b tsawer **gray** (1 channel, ra9m wa7ed l kol pixel) w
+  **normalisés** (0 = k7el, 1 = byed). F section 5 ghadi nchoufo kifach kaywelli
+  l'7al m3a 3 channels.
+</Callout>
+
+<Callout type="warning" title="Rd balek: smiya wa7da, jouj 7wayej">
+  Hna ghadi nsta3mlo l'kelma **filter** (wla kernel). Hadchi **ma 3ndo 7ta 3ala9a** m3a
+  les filters dyal PNG (Sub, Up, Paeth). Dik kanet tari9a dyal compression. Hadi tari9a
+  bach nl9aw patterns f tswira.
+</Callout>
+
+## 1. Ach howa l'7aj (edge)?
+
+**L'7aj** howa l'blasa fin **dow kaytbdel b zerba**: l7add bin 7it byed w bab k7el,
+l7add dyal 7erf mktoub 3la werqa, l'contour dyal wjeh…
+
+Bach nl9awh f ster wa7ed dyal pixels, kayn tari9a sahla: **n7sbo l'far9 bin kol pixel
+w jaro**. Ila l'far9 sghir (9rib l 0), l'pixels b7al b7al: walo. Ila l'far9 kbir, kayn 7aj.
+
+<EdgeRow />
+
+- **Zre9 (+)**: mn k7el l byed (dow kayzid).
+- **7mer (−)**: mn byed l k7el (dow kayn9es).
+- **Gray (0)**: ma tbdel walo.
+
+Jerreb tbdel l'ar9am: dir `30 30 200 200 30 30` (khat byed rqiq). Ghadi tchouf jouj 7wash:
+wa7ed zre9 w wa7ed 7mer.
+
+Chouf l'7isab mzyan: l'far9 howa $-1 \times \text{lisr} + 1 \times \text{limn}$. Ya3ni
+**darbna** jouj pixels f jouj poids `[−1, +1]` w **jma3na**. Had `[−1, +1]` howa awel
+**kernel** dyalna.
+
+## 2. Kernel w convolution
+
+**Kernel** (wla filter) howa **grille sghira dyal poids**, ghaliban 3×3. **Convolution**
+hiya kifach kanst3mloh 3la tswira kamla, f 4 khatwat:
+
+<Mermaid chart={`
+flowchart LR
+  A["1. 7ett l'kernel<br/>fo9 morba3 3×3<br/>mn tswira"] --> B["2. Dreb kol pixel<br/>f l'poids li fo9o"]
+  B --> C["3. Jme3 les 9<br/>natayej (Σ)"]
+  C --> D["4. Kteb ra9m wa7ed<br/>f output"]
+  D -- "zid khatwa<br/>l limn / l te7t" --> A
+`} caption="Convolution: 7ett, dreb, jme3, kteb, w 3awd" />
+
+B l'math, l'output f blasa $(x, y)$ howa:
+
+$$
+\text{out}[y, x] = \sum_{dy=0}^{2} \sum_{dx=0}^{2} w[dy, dx] \cdot \text{img}[y + dy,\ x + dx]
+$$
+
+<Callout type="info" title="Chefnaha 9bel">
+  Hadi nafs l'forme **ar9am × poids → Σ** li chefna f formule dyal gray w f
+  <DocLink to="tswira-ar9am">la page li fatt</DocLink>. Convolution ghir katdirha f kol
+  blasa f tswira.
+</Callout>
+
+### Mital khatwa b khatwa
+
+Tswira 7×7 fiha **morba3 byed** (1) f west k7el (0). L'kernel howa **Sobel x**, kernel
+m3rouf kayl9a l'7wash l'3moudiya. Klik **Mn ba3d ▶** w tbe3 l'morba3 l'sfer:
+
+<ConvStepper />
+
+Ach w9e3?
+
+- F **lisr dyal morba3**, l'kernel kaychouf k7el 3la lisr w byed 3la limn → output **mouja** (zre9).
+- F **limn dyal morba3**, byed 3la lisr w k7el 3la limn → output **sale** (7mer).
+- F **west**, l'kernel kaychouf nafs l'7aja 3la jouj jiha → output **0** (gray).
+
+<Callout type="question" title="3lach Sobel x fih −1, −2, −1?">
+  L'colonne l'isriya kat9n9es, l'imniya katzad: ya3ni **limn na9es lisr**, b7al
+  `[−1, +1]` dyal section 1. Kayn 3 stoura bach ykoun l'7isab tabit (ila kan chi pixel
+  ghalat, ma kaybdelch kolchi). W l'ster l'west 3ndo `2` 7it howa l'9rib l l'pixel.
+  W majmou3 l'poids = 0: ila kanet l'blasa kamla b7al b7al, natija = 0.
+</Callout>
+
+## 3. Les kernels l'm3roufin
+
+Kol kernel kay9leb 3la chi 7aja mkhtalfa. Hado li m3roufin bzaf:
+
+| Kernel | Poids | Ach kaydir | Majmou3 |
+| --- | --- | --- | --- |
+| Identity | $\begin{bmatrix} 0 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{bmatrix}$ | Kay3ti nafs tswira | 1 |
+| Blur | $\frac{1}{9}\begin{bmatrix} 1 & 1 & 1 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{bmatrix}$ | Moyenne dyal 9 pixels: kaynssa l'tafasil | 1 |
+| Sobel x | $\begin{bmatrix} -1 & 0 & 1 \\ -2 & 0 & 2 \\ -1 & 0 & 1 \end{bmatrix}$ | 7wash **3moudiya** (\|) | 0 |
+| Sobel y | $\begin{bmatrix} -1 & -2 & -1 \\ 0 & 0 & 0 \\ 1 & 2 & 1 \end{bmatrix}$ | 7wash **ofo9iya** (—) | 0 |
+| Sharpen | $\begin{bmatrix} 0 & -1 & 0 \\ -1 & 5 & -1 \\ 0 & -1 & 0 \end{bmatrix}$ | Kayzid l'far9: tswira katwelli wad7a ktar | 1 |
+
+**3lach l'majmou3 mohim?**
+
+- **Majmou3 = 1**: l'blasa l'msta3mla kat9a b nafs dow. Natija tswira 3adiya, so kanwerriwha **gray**.
+- **Majmou3 = 0**: l'blasa l'msta3mla kat3ti 0. Natija katjaweb 3la sou2al "**wach kayn tbdil?**",
+  w t9der tkoun mouja wla sale, so kanwerriwha b **zre9 / gray / 7mer**.
+
+Jerreb kol kernel 3la tswira kamla. Khtar mn la liste:
+
+<KernelLab />
+
+### Jouj 7wash jemb l jemb
+
+Daba **Sobel x** w **Sobel y** f nafs l'w9t. Chouf l'mostatil: Sobel x kayl9a ghir
+l'jwanb dyalo (|), w Sobel y kayl9a ghir fo9 w te7t (—). L'dayra fiha jouj:
+
+<KernelLab kernels={['sobel-x', 'sobel-y']} />
+
+<Callout type="question" title="Jerreb">
+  Uploadi tswira dyalek (wjeh, dar, ktaba). Fin kayban l'zre9 w l'7mer ktar? W 3lach
+  sma wla 7it 3adi kayb9a gray?
+</Callout>
+
+### Kernel dyalek
+
+Daba nta li tkhtar les poids. L'kernel li bdina bih howa **Laplacian**: kayl9a l'7wash
+f **ga3** l'jihat. Jerreb tbdel: dir `1` f west w `0` f kolchi (identity), wla dir
+Sobel b lyedd:
+
+<KernelLab editable />
+
+## 4. 7ejm dyal output: padding w stride
+
+F l'mital dyal section 2, tswira 7×7 3tatna output **5×5**, machi 7×7. 3lach? 7it
+l'kernel 3×3 ma y9derch ykhrej 3la tswira: l'west dyalo ma y9derch ywsel l l'7wash
+dyal tswira.
+
+Kaynin jouj 7wayej katbdel l'7ejm:
+
+- **Padding**: kanzido **tar dyal 0** dayer b tswira 9bel convolution. Hakak l'kernel
+  y9der ywsel l l'7wash, w output kayb9a b nafs l'7ejm.
+- **Stride**: ch7al mn khatwa kaytmsha l'kernel. Stride 1 = khana b khana. Stride 2 =
+  kayn9ez khana. Output kaysghar ~ b nouss, w l'model kaykhdem bzerba.
+
+$$
+\text{output} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1
+$$
+
+($n$ = 7ejm dyal input, $k$ = 7ejm dyal kernel, $p$ = padding, $s$ = stride)
+
+| Input $n$ | Kernel $k$ | Padding $p$ | Stride $s$ | Output |
+| --- | --- | --- | --- | --- |
+| 7 | 3 | 0 | 1 | $\frac{7 - 3}{1} + 1 =$ **5** |
+| 7 | 3 | 1 | 1 | $\frac{7 + 2 - 3}{1} + 1 =$ **7** |
+| 7 | 3 | 0 | 2 | $\frac{7 - 3}{2} + 1 =$ **3** |
+| 7 | 3 | 1 | 2 | $\lfloor\frac{7 + 2 - 3}{2}\rfloor + 1 =$ **4** |
+
+Jerreb: bdel padding w stride, w chouf l'output kifach kaytbdel. Les khanat b tar mtaqta3
+homa l'padding:
+
+<ConvStepper advanced />
+
+## 5. Kifach l'AI katst3mel convolution
+
+7tal daba, **7na** li khtarina les poids (Sobel, blur…). Hadchi kaytsma **feature
+engineering** b lyedd, w kan l'tari9a l'9dima.
+
+F **CNN** (Convolutional Neural Network), l'model kaybda b poids **random**, w
+**kayt3llemhom bo7do** mn bzaf dyal tsawer (ghadi nchoufo kifach f dars jay). W chi
+7aja zwina: mli chercheurs chafo les kernels li t3llmat layer lwla f models kbar, l9awhom
+kaychbho bzaf l Sobel w kernels dyal 7wash. Ya3ni l'model l9a bo7do nafs l'fikra!
+
+### Feature maps
+
+Kol kernel kay3ti tswira jdida, smitha **feature map** (kharita dyal l'khassiya). Layer
+dyal convolution fiha **bzaf dyal kernels**, so kat3ti bzaf dyal feature maps, kol wa7da
+katjaweb 3la sou2al: "fin kayn 7aj 3moudi?", "fin kayn 7aj ofo9i?"…
+
+Hna 4 kernels 3la nafs tswira = **4 feature maps**:
+
+<KernelLab kernels={['sobel-x', 'sobel-y', 'blur', 'sharpen']} />
+
+### Layers fo9 layers
+
+L'9owa dyal CNN katji mn **l'tkdis**: output dyal layer kaywelli input dyal layer
+li moraha. Kol layer katchouf patterns kbar mn li 9belha:
+
+<Mermaid chart={`
+flowchart LR
+  P["🔢 Pixels"] --> E["Layer 1<br/>7wash<br/>3moudiya, ofo9iya, mayla"]
+  E --> S["Layer 2<br/>Formes<br/>zwaya, dwayer"]
+  S --> O["Layer 3<br/>Ajza2<br/>3in, wedn, rjel"]
+  O --> C["Layer 4+<br/>Objet<br/>🐱 mech"]
+`} caption="Kol layer katjem3 patterns dyal li 9belha l patterns kbar" />
+
+### M3a 3 channels (tswira mlwna)
+
+F tswira mlwna, kernel 3×3 ma kafich: khasso **3 kernels dyal 3×3**, wa7ed l kol
+channel (R, G, B), ya3ni **3×3×3 = 27 poids**. L'output dyal les 3 kayjtam3 f **feature
+map wa7da**.
+
+<SeeAlso to="tswira-ar9am">
+  Chefna had l'7isab b morba3 2×2 3la les 3 channels f section "L'model kay9ra l'ar9am".
+</SeeAlso>
+
+Matalan `nn.Conv2d(3, 16, kernel_size=3)` fiha **16 kernels**, kol wa7ed 3×3×3:
+
+$$
+16 \times 3 \times 3 \times 3 = 432 \text{ poids} \quad + \quad 16 \text{ bias}
+$$
+
+W kat3ti **16 feature maps**.
+
+## 6. Code: b lyedd w b PyTorch
+
+L'code kaml f `scripts/convolution.py`. Les résultats li te7t tl3o mn tachghil dyalo b sa7:
+
+```bash
+pip install numpy torch
+python scripts/convolution.py
+```
+
+### a) Convolution b lyedd (numpy)
+
+```python
+import numpy as np
+
+# Tswira 7×7: morba3 byed 3×3 f lwest (1 = byed, 0 = k7el)
+img = np.zeros((7, 7))
+img[2:5, 2:5] = 1
+
+# Sobel x
+kernel = np.array([[-1, 0, 1],
+                   [-2, 0, 2],
+                   [-1, 0, 1]])
+
+def conv2d(img, kernel):
+    k = kernel.shape[0]
+    out = np.zeros((img.shape[0] - k + 1, img.shape[1] - k + 1))
+    for y in range(out.shape[0]):
+        for x in range(out.shape[1]):
+            window = img[y:y + k, x:x + k]       # 1. morba3 3×3
+            out[y, x] = (window * kernel).sum()  # 2-3. dreb w jme3
+    return out
+
+print(conv2d(img, kernel).astype(int))
+# [[ 1  1  0 -1 -1]
+#  [ 3  3  0 -3 -3]
+#  [ 4  4  0 -4 -4]
+#  [ 3  3  0 -3 -3]
+#  [ 1  1  0 -1 -1]]
+```
+
+Hadchi **nafs l'output** li chefti f l'outil dyal section 2: mouja f lisr, sale f limn, 0 f west.
+
+### b) Nafs l'7aja b PyTorch
+
+```python
+import torch
+import torch.nn.functional as F
+
+t = torch.tensor(img, dtype=torch.float32)[None, None]     # (1, 1, 7, 7)
+w = torch.tensor(kernel, dtype=torch.float32)[None, None]  # (1, 1, 3, 3)
+out_torch = F.conv2d(t, w)
+
+print(out_torch.shape)                                  # (1, 1, 5, 5)
+print(np.allclose(conv2d(img, kernel), out_torch[0, 0]))  # True
+```
+
+`[None, None]` kayzid jouj dimensions: **batch** (ch7al mn tswira) w **channels**, 7it
+PyTorch kaytsenna dima `(batch, channels, H, W)`.
+
+### c) Layer dyal model
+
+```python
+conv = torch.nn.Conv2d(in_channels=3, out_channels=16, kernel_size=3)
+print(conv.weight.shape)   # (16, 3, 3, 3)  ← 16 kernels, kol wa7ed 3×3×3
+
+rgb = torch.rand(1, 3, 224, 224)
+print(conv(rgb).shape)     # (1, 16, 222, 222)  ← 16 feature maps
+```
+
+222 = $(224 - 3) / 1 + 1$, nafs l'formule dyal section 4.
+
+<Callout type="info" title="Ma3louma: convolution wla correlation?">
+  F l'math, "convolution" l7a9i9iya kat9leb l'kernel (lisr ↔ limn, fo9 ↔ te7t) 9bel
+  ma tdreb. PyTorch w ga3 les libraries dyal deep learning **ma kay9lbouch**: hadchi
+  smito **cross-correlation**. F AI ma kayhemch, 7it l'model kayt3llem les poids, w ila
+  bghahom m9loubin ghadi yt3llemhom m9loubin.
+</Callout>
+
+## Khulasa
+
+| Concept | Ma3na |
+| --- | --- |
+| 7aj (edge) | Blasa fin dow kaytbdel b zerba |
+| Kernel / filter | Grille sghira dyal poids (3×3) |
+| Convolution | 7ett l'kernel, dreb, jme3, kteb, w tmsha 3la tswira kamla |
+| Feature map | Tswira jdida li kat3tiha convolution b kernel wa7ed |
+| Padding | Tar dyal 0 bach output ykoun b nafs l'7ejm |
+| Stride | Ch7al mn khatwa kaytmsha l'kernel |
+| CNN | Model fih layers dyal convolution, kayt3llem les kernels bo7do |
+
+## Tmarin
+
+1. F `EdgeRow`, dir `0 50 100 150 200 250` (dégradé). Wach kayn 7aj? Chno kat3ti l'far9?
+2. Tswira 32×32 w kernel 5×5, padding 2, stride 1: ch7al 7ejm dyal output?
+3. Chno ghadi y3ti kernel kolo `0` w `1` f l'koin l'fo9ani l'isri?
+4. `nn.Conv2d(16, 32, kernel_size=3)`: ch7al mn poids fih (bla bias)?
+
+<Callout type="info" title="Jwab">
+  1. Kol far9 = 50: tbdil chwiya b chwiya, machi 7aj wa7ed kbir.
+  2. $(32 + 4 - 5) / 1 + 1 = 32$.
+  3. Tswira mzou7a b pixel l te7t w l limn (kol output kayakhod l'pixel li fo9 3la lisr).
+  4. $32 \times 16 \times 3 \times 3 = 4\,608$.
+</Callout>
+
+## Masader
+
+- [CS231n: Convolutional Neural Networks](https://cs231n.github.io/convolutional-networks/): chr7 kaml dyal convolution, padding, stride
+- [PyTorch: `nn.Conv2d`](https://pytorch.org/docs/stable/generated/torch.nn.Conv2d.html): l'formule dyal 7ejm dyal output
+- L'code dyalna: `src/lib/conv.ts` (l'outils) w `scripts/convolution.py`

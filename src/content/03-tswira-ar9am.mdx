@@ -1,0 +1,472 @@
+export const meta = { title: 'Ach kayn f tswira? Mn fichier l ar9am', section: 'Tsawer' }
+
+# Ach kayn f tswira? Mn fichier l ar9am
+
+Mli kanchoufo tswira, kanfahmo direct: "hada mech 🐱", "hadi tomobil 🚗".
+L'AI 3ndha nafs l'hadaf, walakin katbda mn blasa mkhtalfa bzaf: ma 3ndha 3inin,
+3ndha ghir **ar9am**.
+
+F had la page ghadi nchoufo l'khatwat li kat7wel tswira l chi 7aja l'model y9der
+yst3melha, 9bel ma ybda "yfham" ach fiha.
+
+<Mermaid chart={`
+flowchart LR
+  F["📄 Fichier<br/>(PNG, JPEG...)"] --> D["1. Decode"]
+  D --> P["2. Grille d pixels<br/>H × W × 3"]
+  P --> N["3. Normalisation<br/>0..255 → 0..1"]
+  N --> M["🧠 Model"]
+  M --> O["'mech' 🐱"]
+`} caption="Mn fichier l jawab" />
+
+## 1. Decode: n7ello l'fichier
+
+Tswira f disque ma kattkhzench ka pixels nichan. Kattkhzen f **format**
+(PNG, JPEG, WebP…), w kol format 3ndo 9wanin dyalo: header, compression, filters…
+So l'khatwa lwla dima hiya **decoding**: program kay9ra l'fichier w kaykhrrej
+tableau dyal pixels.
+
+F PNG matalan, decoder kaydir hadchi:
+
+- kaytcheki **signature** (8 bytes lwlin)
+- kay9ra **IHDR** bach y3ref l'7ejm w naw3 l'lwan
+- kaylse9 ga3 **IDAT** w kaydir lihom **inflate**
+- kay7yed **les filters** ster b ster
+- w f lakher kaykhrrej l'pixels
+
+<SeeAlso to="png">
+  Ila bghiti tfham PNG mzyan, b mital byte b byte w outil kaywerrik kol khatwa,
+  chouf la page dyal PNG.
+</SeeAlso>
+
+<Callout type="info" title="Mohim">
+  L'model **ma kay3refch** wach tswira kant PNG wla JPEG. Ga3 l'formats kaywslo l nafs
+  l'7aja mn ba3d decoding: grille d pixels. Hakak l'model khddam ghir m3a l'ar9am.
+</Callout>
+
+## 2. Tswira = grille d ar9am
+
+Mn ba3d decoding, tswira wellat **tableau** b 3 dimensions:
+
+$$
+\text{tswira} \in \{0, \dots, 255\}^{H \times W \times 3}
+$$
+
+- **H**: tol (ch7al mn ster)
+- **W**: l3ard (ch7al mn pixel f kol ster)
+- **3**: les channels R, G, B (7mer, khder, zre9)
+
+Rsem: tswira 3×2 dyal la page dyal PNG ka **3 grilles** fo9 ba3dhom. Kol khana fiha
+ra9m wa7ed, w kol grille hiya channel:
+
+<TensorStack />
+
+Kol pixel howa **3 ar9am**. Jerreb: douz b la souris 3la les pixels, w bdel l'7ejm:
+
+<PixelInspector size={12} />
+
+<Callout type="question" title="7seb">
+  Bzaf dyal les models dyal vision kaykhdmo b tsawer **224 × 224**. Ch7al mn ra9m
+  hadak? (Jawab: $224 \times 224 \times 3 = 150\,528$ ra9m, l kol tswira!)
+</Callout>
+
+## 3. Les channels: 3 tsawer f wa7da
+
+Tswira mlwna hiya fl7a9i9a **3 tsawer dyal gris** fo9 ba3dhom: wa7da dyal 7mer,
+wa7da dyal khder, w wa7da dyal zre9. Kol channel ghir grille dyal ar9am: **ra9m kbir
+= byed** (bzaf mn dak l'lwn), **ra9m sghir = k7el** (chwiya mnno).
+
+### Mital: n9ssmo tswira l 3 channels
+
+Chouf l'wjeh l'sfer 🟡 dyal smiley f les 3 channels:
+
+<ChannelSplit />
+
+- F **R** w **G**, l'wjeh **byed**. Sfer = 7mer + khder, so R w G kbar (R = 255, G = 212).
+- F **B**, l'wjeh **k7el** (B = 59), walakin **background byed** (B = 217): sma zar9a.
+- Lfom l'7mer kayban byed ghir f **R**.
+- Panel lakher **Gray** howa tswira bla lwan. Ghadi nchr7oh te7t f "Tswira gray".
+
+### 3lach channel R kayban gray, machi 7mer?
+
+**Channel ma fih 7ta lwn. Fih ghir ra9m wa7ed l kol pixel.** Lfom matalan howa
+`(192, 57, 43)`. F channel R kaybqa ghir `192`, w had l'ra9m ma kay3refch bli howa
+"7mer". Ghir kay9ol **ch7al mn dow**.
+
+L'lwn kayji mn **l'écran**: kol pixel f l'écran fih 3 lampat sghar (7mra, khedra,
+zar9a), w kol ra9m kay9ol l wa7da mnhom ch7al tch3el:
+
+| Kifach kanwerriw `192` | Lampat li kaych3lo | Kayban |
+| --- | --- | --- |
+| `(192, 0, 0)` | Ghir l'7mra | 🟥 7mer |
+| `(192, 192, 192)` | Les 3 b7al b7al | ⬜ gray |
+
+Jouj b7al b7al, **nafs l'data**. L'far9 ghir f l'affichage. Klik 3la **Mlwn** f l'outil
+li fo9 bach tchouf jouj l'tari9at.
+
+<Callout type="info" title="3lach khtarina gray?">
+  1. **Hakak kaychoufha l'model:** channel R kaywselo ka grille dyal ar9am, ma kay3refch
+     bli "7mer". Gray hiya l'forme l'sadi9a dyal "ra9m bo7do".
+  2. **L'3in kat9arn gray 7sen:** f 7mer 3la k7el sa3ib tfre9 bin 150 w 200, f gray wad7in.
+</Callout>
+
+<Callout type="tip" title="3lach had section mohima l l'AI?">
+  L'model **ma kaychoufch tswira mlwna**. Kaychouf **3 grilles mfr9in** (hadi hiya CHW
+  li ghadi nchoufo f section 5). Layer lwla 3ndha **poids mkhtalfin l kol channel**,
+  so t9der tt3llem matalan "lfom kayban ghir f R". Lwan bnisba l l'model homa ghir
+  **l'far9 bin les 3 grilles**.
+</Callout>
+
+<Callout type="question" title="Jerreb">
+  Uploadi tswira dyalek (ward, sma, khodra…). Chmen channel fih sma bayda bzaf? W chmen
+  wa7ed fih chajar bayda?
+</Callout>
+
+### Ila jma3na les 3 channels, wach kanrj3o l tswira l7a9i9iya?
+
+**Ah, bdebt**, ila rja3na kol channel l **lampto** w jma3na les 3 tsawer l mlwnin
+(chouf panel **R + G + B mlwnin** f l'outil li fo9). Rsem b tswira 3×2, khana b khana:
+
+<ChannelSum />
+
+W b l'ar9am dyal pixel wa7ed (lfom dyal smiley):
+
+```
+R mlwn:  (192,   0,   0)
+G mlwn:  (  0,  57,   0)
+B mlwn:  (  0,   0,  43)
+         ───────────────  +
+         (192,  57,  43)   ← lfom l'asli ✅
+```
+
+Ma kanddi3o 7ta ma3louma, 7it kol channel 3ndo blasto bo7do w ma kaytkhllto. Hada
+bdebt howa li kaydir l'écran: 3 lampat f kol pixel, w l'3in katjem3hom.
+
+<Callout type="warning" title="Walakin machi ay jam3">
+  Ila jma3na l'ar9am f **ra9m wa7ed** (b7al formule dyal gray li te7t), kankhrjo tswira
+  **gray** w l'lwan kaymchiw. W ma n9droch nrj3ohom: 3 ar9am wellaw wa7ed.
+</Callout>
+
+### Tswira gray: achno hiya, w 3lach kandiroha?
+
+#### Achno hiya?
+
+Tswira **gray** hiya tswira **bla lwan**, ghir **dow w dlam**, b7al tswira l9dima
+dyal TV k7el w byed. F kol pixel kayn **ra9m wa7ed** f blast 3:
+
+| Ra9m | Kayban |
+| --- | --- |
+| `0` | ⬛ k7el (bla dow) |
+| `128` | gris |
+| `255` | ⬜ byed (dow kaml) |
+
+Had l'ra9m kay3ni: **ch7al kayban had l'pixel dwi l l'3in dyal bnadem**. Hada howa
+panel lakher **Gray** f l'outil li fo9.
+
+#### Kifach kan7sbouha? 3lach machi ghir moyenne?
+
+Awel fikra katji f rasna hiya l'moyenne: $(R + G + B) / 3$. Walakin chouf:
+
+| Pixel | Moyenne | Kifach kaybanlik nta |
+| --- | --- | --- |
+| 🟩 `(0, 255, 0)` | 85 | Dwi bzaf |
+| 🟦 `(0, 0, 255)` | 85 | Ghame9 |
+
+M3a l'moyenne, jouj kay3tiw **85**, ya3ni b7al b7al. Walakin l'3in dyalk katchouf
+l'khder dwi ktar bzaf mn zre9. Hadchi 7it l'3in kat7ess b **l'khder** ktar mn ay lwn,
+w b **zre9** 9ell. So kan3tiw kol lwn **poids** 3la 7sab ch7al kat7ess bih l'3in:
+
+$$
+\text{gray} = \underbrace{0.299}_{\approx 30\%}\,R + \underbrace{0.587}_{\approx 59\%}\,G + \underbrace{0.114}_{\approx 11\%}\,B
+\qquad (0.299 + 0.587 + 0.114 = 1)
+$$
+
+Had les poids jayin mn standard dyal TV (**ITU-R BT.601**). Majmou3hom = 1, so `255`
+f les 3 kay3ti `255` (byed), w gray dima kayb9a bin 0 w 255.
+
+Rsem dyal l'formule: kol channel kaytdreb f l'poids dyalo, w kanjem3o (Σ). Hna b pixel
+dyal lfom `(192, 57, 43)`. Bdel l'ar9am te7t: jerreb `(0, 0, 255)` w mn ba3d `(97, 0, 0)`:
+
+<WeightedSum
+  editable
+  grayOutput
+  outputLabel="gray"
+  inputs={[
+    { label: 'R', value: 192, color: '#ff6b6b' },
+    { label: 'G', value: 57, color: '#51cf66' },
+    { label: 'B', value: 43, color: '#4dabf7' },
+  ]}
+  weights={[0.299, 0.587, 0.114]}
+/>
+
+<Callout type="info" title="3a9el 3la had rsem">
+  Had l'forme (**ar9am × poids → Σ**) ghadi nchoufoha bzaf: hiya bdebt l'khedma dyal
+  **neurone** f l'AI. L'far9 ghir howa: f gray, les poids 3titna ndiroha b lyedd. F
+  neurone, l'model kayt3llemhom bo7do.
+</Callout>
+
+#### Mital b l'ar9am
+
+Les pixels dyal tswira 3×2 dyalna:
+
+| Pixel | R | G | B | 7isab | Moyenne | Gray |
+| --- | --- | --- | --- | --- | --- | --- |
+| 🟥 (0,0) | 255 | 0 | 0 | 0.299 × 255 = 76.2 | 85 | **76** |
+| 🟩 (1,0) | 0 | 255 | 0 | 0.587 × 255 = 149.7 | 85 | **150** |
+| 🟦 (2,0) | 0 | 0 | 255 | 0.114 × 255 = 29.1 | 85 | **29** |
+| (0,1) | 10 | 20 | 30 | 2.99 + 11.74 + 3.42 | 20 | **18** |
+| (1,1) | 20 | 40 | 60 | 5.98 + 23.48 + 6.84 | 40 | **36** |
+| (2,1) | 30 | 60 | 90 | 8.97 + 35.22 + 10.26 | 60 | **54** |
+
+Moyenne kat3ti 🟥 🟩 🟦 nafs l'ra9m (85). Formule kat3tihom 76 / 150 / 29, w hadchi
+howa li katchoufo l'3in: khder dwi, 7mer west, zre9 ghame9.
+
+#### 3lach kandiroha f l'AI?
+
+1. **Ar9am 9ell b 3 mrat.** Tswira 224 × 224 kat7taj **150 528** ra9m b lwan, w ghir
+   **50 176** b gray. L'model kaykhdem bzerba w kayakhod memory 9ell.
+2. **Melli l'lwn ma mohimch.** Chiffres mktoubin b lyedd, l'ktaba (OCR), radio dyal
+   tbib (X-ray)… Chkel dyal mech kayb9a mech 7ta f gray.
+3. **Bzaf dyal les algorithmes kaybdaw b gray**, b7al detection dyal l'7wash li ghadi
+   nchoufo f dars jay: kaychoufo ghir fin kaytbdel **dow**.
+
+<Callout type="warning" title="Walakin kayn taman">
+  Kandi3o l'lwan, w **ma n9droch nrj3ohom**: 3 ar9am wellaw wa7ed. Bzaf dyal les lwan
+  mkhtalfin kay3tiw nafs gray: matalan $(0, 0, 255)$ w $(97, 0, 0)$ jouj kay3tiw ≈ 29.
+  Ila l'lwn mohim (feu 7mer wla khder, banana khedra wla sfra), gray ma kaynfe3ch. Hadchi
+  3lach les models l'jdad ghaliban kaykhdmo b les 3 channels.
+</Callout>
+
+## 4. Normalisation: nsgharo l'ar9am
+
+Les models kaykhdmo 7sen m3a ar9am sghar 9rab l 0. So 9bel ma n3tiw tswira l
+l'model, kan9ssmo kol ra9m 3la 255:
+
+$$
+x' = \frac{x}{255} \quad\Rightarrow\quad 0 \le x' \le 1
+$$
+
+Matalan pixel 🟧 `(255, 128, 0)` kaywelli `(1.0, 0.502, 0.0)`.
+
+Rsem: kol ra9m f ster l'fo9ani (0..255) kayt7ett f nafs l'blasa f ster l'te7tani (0..1).
+Tartib ma kaytbdelch, ghir l'mi9yas li tbdel:
+
+<NumberLine
+  top={{ min: 0, max: 255, label: 'x' }}
+  bottom={{ min: 0, max: 1, label: "x'" }}
+  values={[0, 60, 128, 200, 255]}
+  digits={3}
+  caption="x' = x / 255: 128 → 0.502, 200 → 0.784"
+/>
+
+Bzaf dyal les models kaydiro 7ta khatwa zayda: kayn9ssou l'moyenne ($\mu$) w
+kay9ssmo 3la l'écart-type ($\sigma$) dyal kol channel, bach l'ar9am ykouno
+dayrin 7da 0:
+
+$$
+x'' = \frac{x' - \mu}{\sigma}
+$$
+
+- **$\mu$ (moyenne)**: l'ra9m l'west dyal had l'channel f tsawer bzaf.
+- **$\sigma$ (écart-type)**: ch7al l'ar9am kaytfr9o 3la l'west.
+
+Matalan, f **ImageNet** (dataset m3rouf fih ktar mn milyoun tswira), channel R 3ndo
+$\mu = 0.485$ w $\sigma = 0.229$. Rsem: l'west (0.485) kaywelli **0**, w kolchi kaydour 3lih:
+
+<NumberLine
+  top={{ min: 0, max: 1, label: "x'" }}
+  bottom={{ min: -2.118, max: 2.249, label: "x''" }}
+  values={[0, 0.25, 0.485, 0.75, 1]}
+  caption="x'' = (x' − 0.485) / 0.229: l'west 0.485 → 0, ghame9 → sale (−), dwi → mouja (+)"
+/>
+
+## 5. Kifach pixel mktoub f memory
+
+Memory (RAM) dyal l'ordinateur ma fihach "grille" wla "stoura". Hiya **sensla wa7da
+twila dyal bytes**, w kol byte 3ndo **adresse**: 0, 1, 2, 3… So tableau b 3 dimensions
+(H × W × 3) khasso yt7ett f **ster wa7ed**. Kaynin jouj tor9 m3roufin:
+
+| Layout | Tartib f memory | Chkoun kayst3melha |
+| --- | --- | --- |
+| **HWC** (interleaved) | Pixel b pixel: `R G B R G B …` | PNG decoders, numpy, PIL, canvas dyal browser |
+| **CHW** (planar) | Ga3 R, mn ba3d ga3 G, mn ba3d ga3 B | PyTorch w bzaf dyal les models |
+
+Bach nl9aw fin kayn channel **c** dyal pixel **(x, y)**, kan7sbo l'**index**:
+
+$$
+\text{HWC:}\quad i = (y \cdot W + x) \cdot C + c
+\qquad\qquad
+\text{CHW:}\quad i = c \cdot H \cdot W + y \cdot W + x
+$$
+
+$$
+\text{adresse} = \text{début} + i \times \text{(ch7al mn byte f kol ra9m)}
+$$
+
+Hada nafs l'mital dyal 3×2 pixels mn la page dyal PNG. Douz b la souris 3la chi pixel
+wla 3la chi khana, w bdel layout w dtype:
+
+<MemoryLayout />
+
+<Callout type="tip" title="Jerreb">
+  Douz 3la pixel **(2, 1)**. F **HWC**, les 3 channels dyalo mtab3in f index 15, 16, 17.
+  Bdel l **CHW**: wellaw mfr9in f index 5, 11, 17, 7it kol channel 3ndo blasto bo7do.
+</Callout>
+
+**uint8 vs float32:** f l'fichier, kol ra9m howa **1 byte** (0..255). Walakin mn ba3d
+normalisation, kaywelli **float32**: ra9m b fasila, li kayakhod **4 bytes**. Matalan
+`1.0` kattkhzen f memory hakka: `00 00 80 3f`.
+
+<Callout type="info" title="7seb">
+  Tswira 224 × 224 × 3: b uint8 hiya **150 528 bytes** (~147 KB). B float32 kat welli
+  $150\,528 \times 4 = 602\,112$ bytes (~588 KB), ya3ni 4 mrat ktar.
+</Callout>
+
+L'decoder dyal PNG dyalna kaykhzen 7ta howa b HWC, walakin b **4 channels** (RGBA). Chouf
+`src/lib/png.ts`: f l'essentiel kat7seb `(y * width + x) * 4`, ya3ni nafs l'formule m3a C = 4.
+
+## 6. Kifach l'AI kat9ra had l'memory f code
+
+Hada mital kaml b Python, mn l'fichier PNG 7ta l model. L'code kaml kayn f
+`scripts/pixel_memory.py`, w les résultats li te7t tl3o mn tachghil dyalo b sa7:
+
+```bash
+pip install numpy pillow torch
+python scripts/pixel_memory.py
+```
+
+### a) Decode → numpy (HWC)
+
+```python
+import numpy as np
+from PIL import Image
+
+img = np.array(Image.open("public/examples/tiny.png"))
+print(img.shape, img.dtype)   # (2, 3, 3) uint8   ← (H, W, C)
+print(img)
+# [[[255   0   0]
+#   [  0 255   0]
+#   [  0   0 255]]
+#
+#  [[ 10  20  30]
+#   [ 20  40  60]
+#   [ 30  60  90]]]
+```
+
+PIL dar l'khedma dyal decoder kamla (signature, chunks, inflate, filters).
+
+<SeeAlso to="png">
+  Hadchi li dar `Image.open` mchrou7 khatwa b khatwa f la page dyal PNG.
+</SeeAlso>
+
+### b) N9raw pixel, w ach kaydir numpy mn te7t
+
+```python
+img[1, 2]        # → [30 60 90]   ster y=1, pixel x=2  (y howa lwel!)
+img[1, 2, 0]     # → 30           channel R
+
+raw = img.tobytes()
+print(raw.hex(" "))
+# ff 00 00 00 ff 00 00 00 ff 0a 14 1e 14 28 3c 1e 3c 5a   ← 18 bytes, HWC
+
+print(img.strides)   # (9, 3, 1)
+```
+
+**Strides** homa sir numpy: ch7al mn byte khassna nzido bach nt7errko b wa7ed f kol
+dimension:
+
+| Dimension | Stride | 3lach |
+| --- | --- | --- |
+| y (ster) | 9 | Ster kaml = 3 pixels × 3 bytes |
+| x (pixel) | 3 | Pixel = 3 bytes |
+| c (channel) | 1 | Channel = 1 byte |
+
+So `img[1, 2, 0]` → $1 \cdot 9 + 2 \cdot 3 + 0 \cdot 1 = 15$ → `raw[15]` = `0x1e` = **30** ✅.
+Hiya bdebt l'formule dyal HWC li fo9.
+
+<Callout type="warning" title="Rd balek">
+  F numpy w PyTorch, l'ordre howa `[y, x]` (ster 9bel), machi `[x, y]`. Ghalat kaywe93 bzaf!
+</Callout>
+
+### c) numpy → PyTorch (CHW, float32)
+
+```python
+import torch
+
+t = torch.from_numpy(img)     # (H, W, C) uint8
+t = t.permute(2, 0, 1)        # (C, H, W)    ← nbdlo l'ordre dyal dimensions
+t = t.float() / 255           # float32 bin 0 w 1 (normalisation)
+t = t.unsqueeze(0)            # (1, C, H, W) ← batch dyal tswira wa7da
+t = t.contiguous()
+
+print(t.shape, t.stride())    # (1, 3, 2, 3)  (18, 6, 3, 1)
+print(t[0, 0])                # channel R:
+# tensor([[1.0000, 0.0000, 0.0000],
+#         [0.0392, 0.0784, 0.1176]])
+```
+
+Daba strides wellaw `(18, 6, 3, 1)`: channel kaml = 6 ar9am, ster = 3, pixel = 1. Hada
+howa CHW. (Strides f PyTorch kat7seb b **3adad dyal ar9am**, machi b bytes.)
+
+<Callout type="info" title="Sir dyal permute">
+  `permute` ma kaynkel 7ta byte f memory. Ghir kaybdel les strides (kifach kan9raw).
+  `contiguous()` hiya li kat3awed tkteb l'data b tartib CHW jdid.
+</Callout>
+
+### d) L'model kay9ra l'ar9am
+
+Layer lwla f model dyal vision ghaliban kat koun **convolution**. Hiya kat9ra morba3
+sghir dyal pixels (hna 2×2) f les 3 channels, ya3ni $2 \times 2 \times 3 = 12$ ra9m.
+Kadrebhom f 12 poids (weights) w katjem3hom:
+
+$$
+\text{out} = \sum_{c=0}^{2}\ \sum_{dy=0}^{1}\ \sum_{dx=0}^{1} w[c, dy, dx] \cdot t[c,\ y+dy,\ x+dx] \;+\; b
+$$
+
+```python
+conv = torch.nn.Conv2d(in_channels=3, out_channels=1, kernel_size=2)
+out = conv(t)
+print(out.shape)   # (1, 1, 1, 2)  ← 2 positions dyal morba3 2×2 f tswira 3×2
+
+# Nfs l'7isab b lyedd, bach nchoufo bli ma kayn 7ta sir:
+manual = (conv.weight[0] * t[0, :, 0:2, 0:2]).sum() + conv.bias[0]
+print(torch.allclose(manual, out[0, 0, 0, 0]))   # True
+```
+
+Rsem: had l'morba3 2×2 kaymchi 3la tswira 3×2, w kol blasa kat3ti ra9m wa7ed f
+l'output. Hna khtarna les poids b lyedd bach ykoun **"détecteur dyal 7mer"**: `+1` 3la R
+w `−1` 3la G w B. Ya3ni l'output kaykber ila kan l'morba3 7mer bzaf, w kaysghar ila kan
+khder wla zre9. Bdel l'blasa w chouf l'7isab:
+
+<ConvWindow />
+
+F blasa 1, l'morba3 fih 🟥 w 🟩, so 7mer w khder kay9atlo w natija sghira. F blasa 2,
+fih 🟩 w 🟦 bla 7mer, so natija sghira bzaf (sale). Hakda had l'poids "kay9lbo" 3la 7mer.
+
+Hadchi howa "kifach l'AI kat9ra tswira": **darb w jam3** dyal ar9am mn memory. L'sir
+kaml kayn f **les poids** $w$: kifach kayt3elmhom l'model bach yl9a l'7wash w les formes.
+Hadchi ghadi nchoufoh f <DocLink to="convolution">dars jay: Convolution</DocLink>.
+
+## 7. Daba ach kaychouf l'model?
+
+L'model kaywselo ghir had l'ar9am. Ma kaywselo la "mech" la "wedn" la "3in". W hna
+kayn l'mochkil l kbir:
+
+<Callout type="warning" title="Pixel bo7do ma kay9ol walo">
+  Pixel `(120, 85, 60)` y9der ykon chi 7aja mn sh3er dyal mech, mn tabla dyal l'khchab,
+  wla mn 9ahwa. Ra9m wa7ed ma kayfhemch bih walo. L'ma3na kayji mn **l3ala9at bin
+  l'pixels**: fin kaytbdel l'lwan (l'7wash), chmen formes, chmen textures…
+</Callout>
+
+Hadchi 3lach l'khatwa jaya hiya: kifach nl9aw **patterns** f had l'ar9am (l'7wash,
+les lignes, les coins). Hadchi howa l'fikra dyal **filters / convolutions**, w ghadi
+nchoufoha f <DocLink to="convolution">dars jay</DocLink>.
+
+## Khulasa
+
+| Khatwa | Dkhla | Khrja |
+| --- | --- | --- |
+| Decode | Fichier (bytes) | Grille d pixels |
+| Grille | — | H × W × 3 ar9am (0..255) |
+| Normalisation | 0..255 | 0..1 (wla dayrin 7da 0) |
+| Memory | H × W × 3 | Sensla dyal bytes (HWC wla CHW) |
+| Model | Ar9am | Jawab ("mech") |
